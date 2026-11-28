@@ -298,7 +298,9 @@ _EOF_
     EH_assert [[ $# -eq 0 ]]
 
     lpDo echo "This Will DELETE ALL OF /bisos /de -- Are You Sure You Want To Proceed? Ctl-C To Abort:"
-    read
+    if [ -t 0 ] ; then    # not over a non-interactive ssh (rawBuildBox.cs deBisosIfy step)
+        read
+    fi
 
     if [ "$(id -nu)" == "bystar" ]; then
         echo "This script must be run as intra" 1>&2
@@ -327,6 +329,18 @@ _EOF_
         echo "bisos account does not exists. Deletion skipped."
     fi
 
+    # The groups and the sudoers line that the install added (bisos/raw rebuild AI-WorkPlan 3.2).
+    local eachGroup
+    for eachGroup in bisos employee subscrbr ; do
+        if getent group ${eachGroup} > /dev/null ; then
+            lpDo sudo delgroup ${eachGroup}
+        fi
+    done
+    if sudo grep -q '^bystar ALL=' /etc/sudoers ; then
+        lpDo sudo sed -i '/^bystar ALL=/d' /etc/sudoers
+        lpDo sudo visudo -c
+    fi
+
 
     lpDo sudo rm -r -f /de
 
@@ -340,7 +354,7 @@ _EOF_
 
     if sysOS_isDeb11 ; then
         lpDo sudo pip3 uninstall --yes bisos.bashStandaloneIcmSeed bisos.provision
-    elif sysOS_isDeb12 ; then
+    elif sysOS_isDeb12 || sysOS_isDeb13 ; then
         pipx uninstall bisos.provision
         pipx uninstall bisos-bashstandaloneicmseed
         pipx uninstall bisos-platform
@@ -362,7 +376,7 @@ _EOF_
 
     if sysOS_isDeb11 ; then
         lpDo sudo pip3 install --yes bisos.bashStandaloneIcmSeed bisos.provision
-    elif sysOS_isDeb12 ; then
+    elif sysOS_isDeb12 || sysOS_isDeb13 ; then
         lpDo pipx install bisos.provision
     fi
 
